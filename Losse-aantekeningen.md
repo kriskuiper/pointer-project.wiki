@@ -9,3 +9,7 @@ in je package.json je script, en binnen dev een commando toevoegen waarmee je 'm
 Eerst bestandsrechten fixen met `chmod +x <filepath vanuit root>`.
 
 
+Gedaan;  raw-csv-to-json
+1. npm run data (voer script uit dat data ophaalt en wegschrijft)
+2. pregenerate (voer eerst npm run data uit voordat je npm run generate doet zodat de data beschikbaar is in public)
+
