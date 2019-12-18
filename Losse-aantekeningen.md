@@ -1,3 +1,4 @@
+# Data Cleaning
 CSV omzetten naar JSON --> is namelijk beter qua performance.
 JSON wordt namelijk gelijk imported als een soort module en indien 't uit een CSV zou moeten worden gehaald, moest 't met een fetch en dat duurt langer.
 
