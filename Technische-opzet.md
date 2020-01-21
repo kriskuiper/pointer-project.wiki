@@ -8,13 +8,13 @@ The app gets build after you run `npm run generate`. After it runs the `pregener
 ### Libraries and frameworks used
 
 #### Nuxt
-This project is built using [http://nuxtjs.org/](Nuxt). Nuxt uses Vue components to build out your web application. With Nuxt you get server-side rendering out of the box. The first page view gets server-side rendered, therefore the user doesn't see an empty page before all JavaScript kicks in as you can see when you go to our live version.
+This project is built using [Nuxt](http://nuxtjs.org/). Nuxt uses Vue components to build out your web application. With Nuxt you get server-side rendering out of the box. The first page view gets server-side rendered, therefore the user doesn't see an empty page before all JavaScript kicks in as you can see when you go to our live version.
 
 #### Vuex
-For handling app-wide state we use [https://vuex.vuejs.org/guide/](Vuex), which comes built in with Nuxt. Using such a store (you can think of it as Redux, but for Vue) makes handling state very easy. You can commit mutations to the store and map component state to store state by using `mapGetters` or `mapState`.
+For handling app-wide state we use [Vuex](https://vuex.vuejs.org/guide/), which comes built in with Nuxt. Using such a store (you can think of it as Redux, but for Vue) makes handling state very easy. You can commit mutations to the store and map component state to store state by using `mapGetters` or `mapState`.
 
 #### ChartJS
 
 
 ### Hosting
-The application is proudly hosted on [https://www.netlify.com/](Netlify). We can do this because Nuxt serves out a static site when running `nuxt generate`.
+The application is proudly hosted on [Netlify](https://www.netlify.com/). We can do this because Nuxt serves out a static site when running `nuxt generate`.
