@@ -1,19 +1,36 @@
 # CSV to JSON
 We hebben ervoor gekozen om de dataset(s) eerst om te zetten naar JSON om zo de performance te verbeteren.
+***
+### TL;DR
+Wegschrijven van csv naar json
+
+**INPUT**
+* Dataset in .csv met 'ruwe' data over zorginstellingen, aangeleverd door Pointer.
+* Dataset in .csv met de Nederlandse gemiddelden per property
+
+**OUTPUT**
+* Dataset in .json met data over zorginstellingen volgens onze naming convention
+* Dataset in .json met
+***
 
 ## Waarom?
 JSON wordt nu namelijk gelijk imported als een soort module en indien 't uit een CSV zou moeten worden gehaald, moest dit met een fetch gebeuren en dat duurt langer. Gezien de grootte van de dataset (12k lines) was dit de betere keuze.
 
 ## Waar?
-* **scripts/raw-csv-to-json.js** 
 * **lib/clean-data.js** 
 * **lib/clean-dutch-data.js** 
 * **lib/write-json.js** 
+* **scripts/raw-csv-to-json.js** 
 * **package.json** 
 
 ## Wat?
 ### clean-data.js
+Allereerst wordt de data middels mappen naar boven gehaald en opnieuw gedefinieerd.
+Sommige kolomnamen zijn aangepast voor clarity of om binnen onze naming convention te vallen, bijv; personeelskostentotaal naar personeelskosten en perc_loon naar percentageLoon.
 
+Verder wordt alle data omgezet naar lowercase, de items naar keys omgezet en de cijfers (percentages, bijvoorbeeld) omgezet van keys naar numbers.
+
+Middels .reduce groeperen we de jaarverslagen van een bedrijf zodat alle data van een specifiek bedrijf via één object te accessen is. 
 
 ```
 module.exports = (data) => {
@@ -99,6 +116,12 @@ function isValidValue(value) {
 ```
 
 ### clean-dutch-data.js
+Deze dataset was gelukkig niet zo groot en komt voort uit een handmatig samengestelde spreadsheets
+Binnen spreadsheets is zijn de gemiddelden van Nederland berekend uit de grote bedrijven-dataset van Pointer, waarbij de niet-kloppende edge cases er met de hand uit zijn gefilterd aangezien hier écht niet dusdanig één lijn in te trekken is om met een complex script op te lossen.
+
+Het liefst hadden wij dit wel gedaan natuurlijk maar dit vereiste menselijk beoordelingsvermogen.
+
+Binnen deze datacleaning wordt simpelweg de csv-file gereturned waarbij de objecten per jaar zijn verdeeld.
 
 ```
 module.exports = (data) => {
@@ -111,8 +134,11 @@ module.exports = (data) => {
   }, {})
 }
 ```
+
 ### write-json.js
 Bestand om middels fs de json na de datacleaning weg te kunnen schrijven in een nieuw bestand
+Het path wordt bepaald (=destination van de json-file), een mapje aangemaakt, de naming bepaald en een confirmation message voor in de console getoond.
+
 ```
 const { promisify } = require('util')
 const mkdir = promisify(require('mkdirp'))
@@ -131,7 +157,8 @@ module.exports = async (name, data) => {
 ```
 
 ### raw-csv-to-json.js
-Hiermee voer je de custom pre-build files uit; de datacleaning van beide datasets en het wegschrijven.
+Hiermee voer je de hierboven genoemde custom pre-build files uit; de datacleaning van beide datasets en het wegschrijven hiervan.
+Deze worden asynchroon ingeladen en alles wordt weggeschreven naar json zodra beide databestanden clean zijn ingeladen.
 
 ```
 #!/usr/bin/env node
@@ -162,99 +189,24 @@ async function rawCsvToJson() {
 }
 ```
 
-### Hoe?
+### package.json
+Mention je script binnen dev en geef het commando aan waarmee je 'm uit kan voeren.
+```
+   "scripts": {
+    "pregenerate": "npm run data",
+    "generate": "nuxt generate",
+    "data": "./scripts/raw-csv-to-json.js"
+  },
+  "dependencies": {
+    "csvtojson": "^2.0.10",
+    "mkdirp": "^0.5.1"
+  }
+```
+
+## Hoe?
 1. npm run data (voer script uit dat data ophaalt en wegschrijft)
-2. pregenerate (voer eerst npm run data uit voordat je npm run generate doet zodat de data beschikbaar is in public)
-package.json: mention je script binnen dev en geef het commando aan waarmee je 'm uit kan voeren.
+2. npm run pregenerate (voer eerst npm run data uit voordat je npm run generate doet zodat de data beschikbaar is in public)
+3. (npm run generate om vervolgens een statische site voor production te genereren)
 
-
-### Special dingen?
-Fix eerst dat je bestandsrechten hebt om dit uit te mogen voeren; doe dit met `chmod +x <filepath vanuit root>`.
-  
-
-## Prebuild
-Wegschrijven van csv naar json
---> mappen bedrijvendata
---> mappen dutchdata
-(code snippets?) input--wat we ermee doen--output
-
-(## iets over chartsjs dat ik daarna naar technische opzet yeet)
-
-
-
-
-## Bronnen
-### ChartsJS
-https://www.chartjs.org/docs/latest/
-
-Vue-chartsjs
-https://vue-chartjs.org/guide/
-https://github.com/apertureless/vue-chartjs/blob/develop/types/components.d.ts
-
-Vue-chartsjs in nuxt gebruiken
-https://github.com/nuxt/nuxt.js/blob/dev/examples/vue-chartjs/components/bar-chart.js
-
-Forked; chartsjs
-https://codepen.io/deannabosschert/pen/VwYBEvO
-
-Forked; chartsjs in vue gebruiken
-https://codepen.io/deannabosschert/pen/Bayqyxb
-
-Forked; chartsjs zonder rotating x-axis-labels
-https://codepen.io/deannabosschert/details/VwYBEvO
-+ https://github.com/chartjs/Chart.js/issues/2827
-
-Forked; draw horizontal line through canvas
-https://codepen.io/deannabosschert/pen/OJPavrg
-gebruikt; addPlugin
-https://codepen.io/bragamonte/pen/PepjWz
-https://stackoverflow.com/questions/5068216/placing-text-label-along-a-line-on-a-canvas
-dotted line; https://jsfiddle.net/y908kv0h/
-https://stackoverflow.com/questions/53646391/vue-chart-js-simple-dot-line-on-bar-chart
-
-JSFiddle; poging voor datalabels on top of charts
-https://jsfiddle.net/4mxhogmd/1/
-
-Plugins;
-https://www.chartjs.org/docs/latest/developers/plugins.html
-https://www.npmjs.com/package/chartjs-plugin-datalabels
-
-https://github.com/chartjs/chartjs-plugin-annotation (niet gelukt)
-https://github.com/apertureless/vue-chartjs/issues/86
-https://github.com/apertureless/vue-chartjs/issues/86
-
-Datalabels:
-https://github.com/chartjs/Chart.js/issues/3466
-https://github.com/chartjs/chartjs-plugin-datalabels/issues/44
-https://emn178.github.io/chartjs-plugin-labels/
-https://stackoverflow.com/questions/42817560/chartjs-horizontal-chart-display-legend-on-each-bar
-
-Update;
-https://stackoverflow.com/questions/43728332/vue-chart-js-chart-is-not-updating-when-data-is-changing
-https://www.chartjs.org/docs/latest/developers/updates.html
-
-Truncate bedrijfsnamen;
-https://medium.com/@DylanAttal/truncate-a-string-in-javascript-41f33171d5a8
-
-Space between stacks in chart
-https://www.highcharts.com/forum/viewtopic.php?t=41546
-
-Styling
-https://stackoverflow.com/questions/5577364/make-the-first-character-uppercase-in-css
-https://github.com/chartjs/Chart.js/issues/4842
-
-
-copy;
-https://flaviocopes.com/how-to-uppercase-first-letter-javascript/
-
-### Oude meuk
-#### D3
-https://levelup.gitconnected.com/d3-js-and-vue-js-7a6a721eb79f
-https://www.sitepoint.com/vue-d3-data-visualization-intro/
-
-#### Vue only
-https://github.com/djaxho/pure-vue-chart?ref=madewithvuejs.com
-https://madewithvuejs.com/charts
-
-Onderzoek charts:
-https://datavizcatalogue.com/methods/multiset_barchart.html
+## Sidenotes?
+Fix eerst dat je bestandsrechten hebt om het wegschrijven van de files uit te mogen voeren; doe dit met `chmod +x <filepath vanuit root>`.
