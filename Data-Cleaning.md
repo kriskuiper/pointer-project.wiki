@@ -123,7 +123,7 @@ Het liefst hadden wij dit wel gedaan natuurlijk maar dit vereiste menselijk beoo
 
 Binnen deze datacleaning wordt simpelweg de csv-file gereturned waarbij de objecten per jaar zijn verdeeld.
 
-```
+```js
 module.exports = (data) => {
   return data.reduce((cleanedData, currentItem) => {
     cleanedData[currentItem.jaar] = currentItem
@@ -139,7 +139,7 @@ module.exports = (data) => {
 Bestand om middels fs de json na de datacleaning weg te kunnen schrijven in een nieuw bestand
 Het path wordt bepaald (=destination van de json-file), een mapje aangemaakt, de naming bepaald en een confirmation message voor in de console getoond.
 
-```
+```js
 const { promisify } = require('util')
 const mkdir = promisify(require('mkdirp'))
 const writeFile = promisify(require('fs').writeFile)
@@ -160,7 +160,7 @@ module.exports = async (name, data) => {
 Hiermee voer je de hierboven genoemde custom pre-build files uit; de datacleaning van beide datasets en het wegschrijven hiervan.
 Deze worden asynchroon ingeladen en alles wordt weggeschreven naar json zodra beide databestanden clean zijn ingeladen.
 
-```
+```js
 #!/usr/bin/env node
 
 const csv = require('csvtojson')
@@ -191,7 +191,7 @@ async function rawCsvToJson() {
 
 ### package.json
 Mention je script binnen dev en geef het commando aan waarmee je 'm uit kan voeren.
-```
+```json
    "scripts": {
     "pregenerate": "npm run data",
     "generate": "nuxt generate",
