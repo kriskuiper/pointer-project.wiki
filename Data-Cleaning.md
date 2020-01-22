@@ -115,6 +115,7 @@ module.exports = async (name, data) => {
 ### clean-data
 The raw data has to be cleaned, therefore we created a clean-data function:
 
+```js
 module.exports = (data) => {
   return data
     .map(item => ({
@@ -206,12 +207,6 @@ function isValidValue(value) {
   return Boolean(value !== 'na' && value !== 'no' && value !== 'nee')
 }
 ```
-
-* **lib/clean-data.js** 
-* **lib/clean-dutch-data.js** 
-* **lib/write-json.js** 
-* **scripts/raw-csv-to-json.js** 
-* **package.json**
 
 ### clean-dutch-data
 Also the dutch data needs some cleaning since it kinda has to follow the same format as the Pointer data, therefore we created a `clean-dutch-data` function, the only thing it needs to do is convert the array to an object so we can access specific properties like dutchData['2017']:
