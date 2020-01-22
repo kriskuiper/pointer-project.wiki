@@ -1,55 +1,127 @@
-# CSV to JSON
-Er is voor gekozen om de dataset(s) om te zetten naar JSON om zo de performance te verbeteren.
-Tijdens dit proces is de data gelijk klaar voor gebruik gemaakt middels data cleaning-functions.
+The dataset had to be converted to JSON to be able to use in the project. We decided to do this pre-build so it would improve performance. In the rest of this chapter we dive into what the raw data looked like, how we cleaned it and how the data looks like when being implemented in the front-end.
 
-***
-### TL;DR
-Wegschrijven van csv naar json
+## TL;DR
+Writing CSV to JSON using a .csv file and a pre-build script.
 
-**INPUT**
-* Dataset in .csv met 'ruwe' data over zorginstellingen, aangeleverd door Pointer.
-* Dataset in .csv met de gemiddelden voor Nederland, gebaseerd op bovenstaande dataset.
+## Input (bulletized)
+* Dataset in .csv with means for the Netherlands, based on a self-configured dataset using the Pointer numbers.
+* Dataset in .csv format with raw data about the healthcare institutions, provided by Pointer
 
+### Dutch mean numbers in CSV
 ![input_dutch-stats](https://paper-attachments.dropbox.com/s_C971A688E8A39C85BBC3DE7CFB90F17FA52D1569EC3590FBC3DA223C87ECB019_1579700237655_Screenshot+2020-01-22+at+14.37.11.png?bordered)
 
+### Raw Pointer data
 ![input_pointer-raw](https://paper-attachments.dropbox.com/s_C971A688E8A39C85BBC3DE7CFB90F17FA52D1569EC3590FBC3DA223C87ECB019_1579700277209_Screenshot+2020-01-22+at+14.37.51.png?bordered)
 
-
-**OUTPUT**
+## Output (bulletized)
 * Dataset in .json met data afkomstig uit de jaarrekeningen van zorginstellingen, waarbij de data is gecleaned + formatted en gegroepeerd per bedrijf.
 * Dataset in .json met data over de gemiddelden in Nederland (gebaseerd op bovenstaande dataset), gegroepeerd per jaar.
 
+### Raw dutch mean numbers CSV in JSON
 ![output_dutch-stats](https://paper-attachments.dropbox.com/s_C971A688E8A39C85BBC3DE7CFB90F17FA52D1569EC3590FBC3DA223C87ECB019_1579700996076_Screenshot+2020-01-22+at+14.48.45.png)
 
-
-
+### Raw Pointer data
 ![output_pointer-raw](https://paper-attachments.dropbox.com/s_C971A688E8A39C85BBC3DE7CFB90F17FA52D1569EC3590FBC3DA223C87ECB019_1579701043601_Screenshot+2020-01-22+at+14.50.35.png)
 
-***
+## Why clean and write the data to JSON pre-build?
+Mostly because of performance. This way we don't have to load, parse and clean the data on runtime. The only thing we have to do during runtime is loading the cleaned JSON as a module asynchronously (so it doesn't interfere with the page load) using a computed prop. After that we set the `rawCompanies` in the store in a mounted hook on the index page so it's available all over the application client-side.
 
-## Waarom?
-JSON wordt nu namelijk gelijk imported als een soort module en indien 't uit een CSV zou moeten worden gehaald, moest dit met een fetch gebeuren en dat duurt langer. Gezien de grootte van de dataset (12k lines) was dit de betere keuze.
-
-## Waar?
-* **lib/clean-data.js** 
-* **lib/clean-dutch-data.js** 
-* **lib/write-json.js** 
-* **scripts/raw-csv-to-json.js** 
-* **package.json** 
-
-## Wat?
-### clean-data.js
-Allereerst wordt de data middels mappen naar boven gehaald en opnieuw gedefinieerd.
-Sommige kolomnamen zijn aangepast voor clarity of om binnen onze naming convention te vallen, bijv; personeelskostentotaal naar personeelskosten en perc_loon naar percentageLoon.
-
-Verder wordt alle data omgezet naar lowercase, de items naar keys omgezet en de cijfers (percentages, bijvoorbeeld) omgezet van keys naar numbers.
-
-Middels .reduce groeperen we de jaarverslagen van een bedrijf zodat alle data van een specifiek bedrijf via één object te accessen is. 
+One thing we could probably do better here is that we use something like JSON server to use as an API for this project. This way we can post to the api on build-time and leverage the API on runtime which is much faster than constantly loading the module, since the input has to wait for the data being loaded. Right now we fix this with a loading state in the autocomplete.
 
 ```js
+// ....
+computed: {
+  // ....
+  async rawCompanies() {
+    const module = await import('~/static/data/pointer-raw')
+
+    return module.default
+  },
+  // ...
+}
+
+// In mounted
+async mounted() {
+  if (!this.careCompanies) {
+    this.$store.commit(SET_CARECOMPANIES, { careCompanies: await this.rawCompanies })
+  }
+},
+```
+
+## How do you do this?
+### Rewriting CSV to JSON
+For rewriting CSV to JSON we use two `lib` functions: `lib/raw-csv-to-json.js` and `lib/write-json.js`:
+
+#### raw-csv-to-json
+```js
+// Run it as a node executable
+#!/usr/bin/env node
+
+// We can't use d3.json since it uses fetch, which is only available client side,
+// this, being a pre-build running script can't leverage client side methods.
+const csv = require('csvtojson')
+const writeJson = require('../lib/write-json')
+const cleanData = require('../lib/clean-data')
+const cleanDutchData = require('../lib/clean-dutch-data')
+
+rawCsvToJson()
+
+async function rawCsvToJson() {
+  // Paths to csv files from package.json
+  const csvFilePaths = [
+    './data/pointer-raw.csv',
+    './data/dutch-stats.csv'
+  ]
+
+  // Convert the csv to json, return a promise we can catch with
+  // Promise.all
+  const jsonPromises = csvFilePaths.map(async (filePath) => {
+    const json = csv().fromFile(filePath)
+
+    return json
+  })
+
+  const [rawJson, dutchJson] = await Promise.all(jsonPromises)
+  
+  // Write the json files to `/src/static/data`
+  writeJson('pointer-raw', cleanData(rawJson))
+  writeJson('dutch-stats', cleanDutchData(dutchJson))
+}
+```
+
+### write-json
+This lib function writes JSON data to specific files on the users filesystem. In this case always to `src/static/data`
+
+```js
+const { promisify } = require('util')
+const mkdir = promisify(require('mkdirp'))
+const writeFile = promisify(require('fs').writeFile)
+const path = require('path')
+
+module.exports = async (name, data) => {
+  // Create a filePath for the json to being written to
+  const dir = path.join(__dirname, `../src/static/data/${name}`)
+  const filePath = path.join(dir, 'index.json')
+
+  // Create the directory and write the contents (data) to the index.json file
+  return mkdir(dir)
+    .then(() => writeFile(filePath, JSON.stringify(data), 'utf-8'))
+    // Be nice with a console.log
+    .then(() => console.log(`Written JSON for Pointer data in ${name} map <3`))
+    .catch(console.error)
+}
+```
+
+### clean-data
+The raw data has to be cleaned, therefore we created a clean-data function:
+
 module.exports = (data) => {
   return data
     .map(item => ({
+      /*
+        We are very defensive here, constantly checking if a certain property is truthy before running it
+        through a function so we don't get *Cannot read property x of undefined* or similar errors.
+      */
       id: item.concerncode && item.concerncode.toLowerCase(),
       naam: item.bedrijfsnaam && item.bedrijfsnaam.toLowerCase(),
       soortenZorg: getCareTypesFromItem(item),
@@ -62,6 +134,8 @@ module.exports = (data) => {
       winst: convertKeyToNumber(item, 'winst'),
       jaar: getKeyFromItem(item, 'jaar')
     }))
+    // For performance reasons we make an object out of the array so we don't have to loop through it constantly
+    // when wanting to access a specific object.
     .reduce((results, currentItem) => {
       const defaultItem = {
         id: currentItem.id,
@@ -80,6 +154,8 @@ module.exports = (data) => {
       const foundCompany = results[currentItem.id]
 
       if (foundCompany) {
+        // We need the numbers of every year so a user can select a name and then a year to get the data
+        // of that specific year.
         foundCompany.jaarVerslagen[currentItem.jaar] = defaultYear
         foundCompany.plaatsen.push(currentItem.plaats)
 
@@ -112,6 +188,7 @@ function getCareTypesFromItem(item) {
         value = value.toLowerCase()
       }
 
+      // Check if a certain key is a caretype so we can add that to the caretypes array.
       const currentKeyIsCare = key === 'geestelijkegezondheidszorg' ||
         key === 'gehandicaptenzorg' ||
         key === 'thuiszorg'
@@ -124,18 +201,20 @@ function getCareTypesFromItem(item) {
     }, [])
 }
 
+// Check if the value is not of a negative kind like "no"
 function isValidValue(value) {
   return Boolean(value !== 'na' && value !== 'no' && value !== 'nee')
 }
 ```
 
-### clean-dutch-data.js
-Deze dataset was gelukkig niet zo groot en komt voort uit een handmatig samengestelde spreadsheets
-Binnen spreadsheets is zijn de gemiddelden van Nederland berekend uit de grote bedrijven-dataset van Pointer, waarbij de niet-kloppende edge cases er met de hand uit zijn gefilterd aangezien hier écht niet dusdanig één lijn in te trekken is om met een complex script op te lossen.
+* **lib/clean-data.js** 
+* **lib/clean-dutch-data.js** 
+* **lib/write-json.js** 
+* **scripts/raw-csv-to-json.js** 
+* **package.json**
 
-Het liefst hadden wij dit wel gedaan natuurlijk maar dit vereiste menselijk beoordelingsvermogen.
-
-Binnen deze datacleaning wordt simpelweg de csv-file gereturned waarbij de objecten per jaar zijn verdeeld.
+### clean-dutch-data
+Also the dutch data needs some cleaning since it kinda has to follow the same format as the Pointer data, therefore we created a `clean-dutch-data` function, the only thing it needs to do is convert the array to an object so we can access specific properties like dutchData['2017']:
 
 ```js
 module.exports = (data) => {
@@ -149,78 +228,24 @@ module.exports = (data) => {
 }
 ```
 
-### write-json.js
-Bestand om middels fs de json na de datacleaning weg te kunnen schrijven in een nieuw bestand
-Het path wordt bepaald (=destination van de json-file), een mapje aangemaakt, de naming bepaald en een confirmation message voor in de console getoond.
-
-```js
-const { promisify } = require('util')
-const mkdir = promisify(require('mkdirp'))
-const writeFile = promisify(require('fs').writeFile)
-const path = require('path')
-
-module.exports = async (name, data) => {
-  const dir = path.join(__dirname, `../src/static/data/${name}`)
-  const filePath = path.join(dir, 'index.json')
-
-  return mkdir(dir)
-    .then(() => writeFile(filePath, JSON.stringify(data), 'utf-8'))
-    .then(() => console.log(`Written JSON for Pointer data in ${name} map<3`))
-    .catch(console.error)
-}
+## How do you run and automate all of this pre-build?
+1. Fix the file permissions using `chmod` on the `raw-csv-to-json` file
+```bash
+chmod +x path/to/raw-csv-to-json
 ```
-
-### raw-csv-to-json.js
-Hiermee voer je de hierboven genoemde custom pre-build files uit; de datacleaning van beide datasets en het wegschrijven hiervan.
-Deze worden asynchroon ingeladen en alles wordt weggeschreven naar json zodra beide databestanden clean zijn ingeladen.
-
-```js
-#!/usr/bin/env node
-
-const csv = require('csvtojson')
-const writeJson = require('../lib/write-json')
-const cleanData = require('../lib/clean-data')
-const cleanDutchData = require('../lib/clean-dutch-data')
-
-rawCsvToJson()
-
-async function rawCsvToJson() {
-  const csvFilePaths = [
-    './data/pointer-raw.csv',
-    './data/dutch-stats.csv'
-  ]
-
-  const jsonPromises = csvFilePaths.map(async (filePath) => {
-    const json = await csv().fromFile(filePath)
-
-    return json
-  })
-
-  const [rawJson, dutchJson] = await Promise.all(jsonPromises)
-
-  writeJson('pointer-raw', cleanData(rawJson))
-  writeJson('dutch-stats', cleanDutchData(dutchJson))
-}
-```
-
-### package.json
-Mention je script binnen dev en geef het commando aan waarmee je 'm uit kan voeren.
+2. Add a script to your package.json so you can run your custom function with `npm run data`
 ```json
-   "scripts": {
-    "pregenerate": "npm run data",
-    "generate": "nuxt generate",
-    "data": "./scripts/raw-csv-to-json.js"
-  },
-  "dependencies": {
-    "csvtojson": "^2.0.10",
-    "mkdirp": "^0.5.1"
-  }
+"scripts": {
+  "data": "./scripts/raw-csv-to-json.js"
+}
+```
+3. Use a pre- script to run npm run data before a certain other script
+Package.json allows you to write pre<name> scripts that run before another script (or post<name> if you want to run it after your script). Since our live version needs the latest cleaned data we decided to hook `npm run data` to `pregenerate`. Every time `npm run generate` gets run, `npm run data` gets run first:
+
+```json
+"scripts": {
+  "pregenerate": "npm run data"
+}
 ```
 
-## Hoe?
-1. npm run data (voer script uit dat data ophaalt en wegschrijft)
-2. npm run pregenerate (voer eerst npm run data uit voordat je npm run generate doet zodat de data beschikbaar is in public)
-3. (npm run generate om vervolgens een statische site voor production te genereren)
-
-## Sidenotes?
-Fix eerst dat je bestandsrechten hebt om het wegschrijven van de files uit te mogen voeren; doe dit met `chmod +x <filepath vanuit root>`.
+Now, since npm run generate is our build-script, the data gets cleaned and written to their respective json files beforehand.
