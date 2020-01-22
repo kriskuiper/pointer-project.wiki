@@ -1,16 +1,26 @@
 # CSV to JSON
-We hebben ervoor gekozen om de dataset(s) om te zetten naar JSON om zo de performance te verbeteren.
+Er is voor gekozen om de dataset(s) om te zetten naar JSON om zo de performance te verbeteren.
+Tijdens dit proces is de data gelijk klaar voor gebruik gemaakt middels data cleaning-functions.
+
 ***
 ### TL;DR
 Wegschrijven van csv naar json
 
 **INPUT**
 * Dataset in .csv met 'ruwe' data over zorginstellingen, aangeleverd door Pointer.
-* Dataset in .csv met de Nederlandse gemiddelden per property
+* Dataset in .csv met de gemiddelden voor Nederland, gebaseerd op bovenstaande dataset.
+
+![input_dutch-stats](https://paper-attachments.dropbox.com/s_C971A688E8A39C85BBC3DE7CFB90F17FA52D1569EC3590FBC3DA223C87ECB019_1579700237655_Screenshot+2020-01-22+at+14.37.11.png?bordered))
+![input_pointer-raw](https://paper-attachments.dropbox.com/s_C971A688E8A39C85BBC3DE7CFB90F17FA52D1569EC3590FBC3DA223C87ECB019_1579700277209_Screenshot+2020-01-22+at+14.37.51.png?bordered)
+
 
 **OUTPUT**
-* Dataset in .json met data over zorginstellingen volgens onze naming convention
-* Dataset in .json met
+* Dataset in .json met data afkomstig uit de jaarrekeningen van zorginstellingen, waarbij de data is gecleaned + formatted en gegroepeerd per bedrijf.
+* Dataset in .json met data over de gemiddelden in Nederland (gebaseerd op bovenstaande dataset), gegroepeerd per jaar.
+
+
+![output_pointer-raw](https://paper-attachments.dropbox.com/s_C971A688E8A39C85BBC3DE7CFB90F17FA52D1569EC3590FBC3DA223C87ECB019_1579700385313_Screenshot+2020-01-22+at+14.39.39.png?bordered)
+![output_dutch-stats](https://paper-attachments.dropbox.com/s_C971A688E8A39C85BBC3DE7CFB90F17FA52D1569EC3590FBC3DA223C87ECB019_1579700392549_Screenshot+2020-01-22+at+14.36.21.png?bordered)
 ***
 
 ## Waarom?
