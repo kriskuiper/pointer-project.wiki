@@ -1,18 +1,186 @@
+# CSV to JSON
+We hebben ervoor gekozen om de dataset(s) eerst om te zetten naar JSON om zo de performance te verbeteren.
 
-CSV omzetten naar JSON --> is namelijk beter qua performance.
-JSON wordt namelijk gelijk imported als een soort module en indien 't uit een CSV zou moeten worden gehaald, moest 't met een fetch en dat duurt langer.
+## Waarom?
+JSON wordt nu namelijk gelijk imported als een soort module en indien 't uit een CSV zou moeten worden gehaald, moest dit met een fetch gebeuren en dat duurt langer. Gezien de grootte van de dataset (12k lines) was dit de betere keuze.
+
+## Waar?
+* **scripts/raw-csv-to-json.js** 
+* **lib/clean-data.js** 
+* **lib/clean-dutch-data.js** 
+* **lib/write-json.js** 
+* **package.json** 
+
+## Wat?
+### clean-data.js
 
 
-In scripts; custom pre-build files (e.g. csv2json)
-In lib; bestand om middels fs de json ook weg te kunnen schrijven in een nieuw bestand
+```
+module.exports = (data) => {
+  return data
+    .map(item => ({
+      id: item.concerncode && item.concerncode.toLowerCase(),
+      naam: item.bedrijfsnaam && item.bedrijfsnaam.toLowerCase(),
+      soortenZorg: getCareTypesFromItem(item),
+      omzet: convertKeyToNumber(item, 'omzet'),
+      omzetPerFte: convertKeyToNumber(item, 'omzet_fte'),
+      percentageWinst: convertKeyToNumber(item, 'perc_winst'),
+      personeelskosten: convertKeyToNumber(item, 'personeelskostentotaal'),
+      percentageLoon: convertKeyToNumber(item, 'perc_loon'),
+      plaats: getKeyFromItem(item, 'plaats'),
+      winst: convertKeyToNumber(item, 'winst'),
+      jaar: getKeyFromItem(item, 'jaar')
+    }))
+    .reduce((results, currentItem) => {
+      const defaultItem = {
+        id: currentItem.id,
+        naam: currentItem.naam,
+        soortenZorg: currentItem.soortenZorg,
+        plaatsen: [currentItem.plaats],
+        jaarVerslagen: {
+          [currentItem.jaar]: currentItem
+        }
+      }
 
-in je package.json je script, en binnen dev een commando toevoegen waarmee je 'm uit kan voeren.
-Eerst bestandsrechten fixen met `chmod +x <filepath vanuit root>`.
+      const defaultYear = {
+        ...currentItem
+      }
 
+      const foundCompany = results[currentItem.id]
 
-Gedaan;  raw-csv-to-json
+      if (foundCompany) {
+        foundCompany.jaarVerslagen[currentItem.jaar] = defaultYear
+        foundCompany.plaatsen.push(currentItem.plaats)
+
+        return results
+      }
+
+      results[currentItem.id] = defaultItem
+
+      return results
+    }, {})
+}
+
+function getKeyFromItem(item, key) {
+  const lowerCasedKey = item[key] && item[key].toLowerCase()
+
+  return (lowerCasedKey && isValidValue(lowerCasedKey))
+    ? item[key].toLowerCase() : null
+}
+
+function convertKeyToNumber(item, key) {
+  const itemKey = getKeyFromItem(item, key)
+
+  return Number(itemKey) !== 0 ? Number(itemKey) : null
+}
+
+function getCareTypesFromItem(item) {
+  return Object.entries(item)
+    .reduce((careTypes, [key, value]) => {
+      if (typeof value === 'string') {
+        value = value.toLowerCase()
+      }
+
+      const currentKeyIsCare = key === 'geestelijkegezondheidszorg' ||
+        key === 'gehandicaptenzorg' ||
+        key === 'thuiszorg'
+
+      if (currentKeyIsCare && isValidValue(value)) {
+        careTypes.push(key)
+      }
+
+      return careTypes
+    }, [])
+}
+
+function isValidValue(value) {
+  return Boolean(value !== 'na' && value !== 'no' && value !== 'nee')
+}
+```
+
+### clean-dutch-data.js
+
+```
+module.exports = (data) => {
+  return data.reduce((cleanedData, currentItem) => {
+    cleanedData[currentItem.jaar] = currentItem
+
+    delete cleanedData[currentItem.jaar].jaar
+
+    return cleanedData
+  }, {})
+}
+```
+### write-json.js
+Bestand om middels fs de json na de datacleaning weg te kunnen schrijven in een nieuw bestand
+```
+const { promisify } = require('util')
+const mkdir = promisify(require('mkdirp'))
+const writeFile = promisify(require('fs').writeFile)
+const path = require('path')
+
+module.exports = async (name, data) => {
+  const dir = path.join(__dirname, `../src/static/data/${name}`)
+  const filePath = path.join(dir, 'index.json')
+
+  return mkdir(dir)
+    .then(() => writeFile(filePath, JSON.stringify(data), 'utf-8'))
+    .then(() => console.log(`Written JSON for Pointer data in ${name} map<3`))
+    .catch(console.error)
+}
+```
+
+### raw-csv-to-json.js
+Hiermee voer je de custom pre-build files uit; de datacleaning van beide datasets en het wegschrijven.
+
+```
+#!/usr/bin/env node
+
+const csv = require('csvtojson')
+const writeJson = require('../lib/write-json')
+const cleanData = require('../lib/clean-data')
+const cleanDutchData = require('../lib/clean-dutch-data')
+
+rawCsvToJson()
+
+async function rawCsvToJson() {
+  const csvFilePaths = [
+    './data/pointer-raw.csv',
+    './data/dutch-stats.csv'
+  ]
+
+  const jsonPromises = csvFilePaths.map(async (filePath) => {
+    const json = await csv().fromFile(filePath)
+
+    return json
+  })
+
+  const [rawJson, dutchJson] = await Promise.all(jsonPromises)
+
+  writeJson('pointer-raw', cleanData(rawJson))
+  writeJson('dutch-stats', cleanDutchData(dutchJson))
+}
+```
+
+### Hoe?
 1. npm run data (voer script uit dat data ophaalt en wegschrijft)
 2. pregenerate (voer eerst npm run data uit voordat je npm run generate doet zodat de data beschikbaar is in public)
+package.json: mention je script binnen dev en geef het commando aan waarmee je 'm uit kan voeren.
+
+
+### Special dingen?
+Fix eerst dat je bestandsrechten hebt om dit uit te mogen voeren; doe dit met `chmod +x <filepath vanuit root>`.
+  
+
+## Prebuild
+Wegschrijven van csv naar json
+--> mappen bedrijvendata
+--> mappen dutchdata
+(code snippets?) input--wat we ermee doen--output
+
+(## iets over chartsjs dat ik daarna naar technische opzet yeet)
+
+
 
 
 ## Bronnen
