@@ -1,5 +1,5 @@
 # CSV to JSON
-We hebben ervoor gekozen om de dataset(s) eerst om te zetten naar JSON om zo de performance te verbeteren.
+We hebben ervoor gekozen om de dataset(s) om te zetten naar JSON om zo de performance te verbeteren.
 ***
 ### TL;DR
 Wegschrijven van csv naar json
