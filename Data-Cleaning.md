@@ -32,7 +32,7 @@ Verder wordt alle data omgezet naar lowercase, de items naar keys omgezet en de 
 
 Middels .reduce groeperen we de jaarverslagen van een bedrijf zodat alle data van een specifiek bedrijf via één object te accessen is. 
 
-```
+```js
 module.exports = (data) => {
   return data
     .map(item => ({
