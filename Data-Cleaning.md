@@ -19,10 +19,12 @@ Wegschrijven van csv naar json
 * Dataset in .json met data afkomstig uit de jaarrekeningen van zorginstellingen, waarbij de data is gecleaned + formatted en gegroepeerd per bedrijf.
 * Dataset in .json met data over de gemiddelden in Nederland (gebaseerd op bovenstaande dataset), gegroepeerd per jaar.
 
+![output_dutch-stats](https://paper-attachments.dropbox.com/s_C971A688E8A39C85BBC3DE7CFB90F17FA52D1569EC3590FBC3DA223C87ECB019_1579700996076_Screenshot+2020-01-22+at+14.48.45.png)
 
-![output_pointer-raw](https://paper-attachments.dropbox.com/s_C971A688E8A39C85BBC3DE7CFB90F17FA52D1569EC3590FBC3DA223C87ECB019_1579700385313_Screenshot+2020-01-22+at+14.39.39.png?bordered)
 
-![output_dutch-stats](https://paper-attachments.dropbox.com/s_C971A688E8A39C85BBC3DE7CFB90F17FA52D1569EC3590FBC3DA223C87ECB019_1579700392549_Screenshot+2020-01-22+at+14.36.21.png?bordered)
+
+![output_pointer-raw](https://paper-attachments.dropbox.com/s_C971A688E8A39C85BBC3DE7CFB90F17FA52D1569EC3590FBC3DA223C87ECB019_1579701043601_Screenshot+2020-01-22+at+14.50.35.png)
+
 ***
 
 ## Waarom?
