@@ -10,7 +10,8 @@ Wegschrijven van csv naar json
 * Dataset in .csv met 'ruwe' data over zorginstellingen, aangeleverd door Pointer.
 * Dataset in .csv met de gemiddelden voor Nederland, gebaseerd op bovenstaande dataset.
 
-![input_dutch-stats](https://paper-attachments.dropbox.com/s_C971A688E8A39C85BBC3DE7CFB90F17FA52D1569EC3590FBC3DA223C87ECB019_1579700237655_Screenshot+2020-01-22+at+14.37.11.png?bordered))
+![input_dutch-stats](https://paper-attachments.dropbox.com/s_C971A688E8A39C85BBC3DE7CFB90F17FA52D1569EC3590FBC3DA223C87ECB019_1579700237655_Screenshot+2020-01-22+at+14.37.11.png?bordered)
+
 ![input_pointer-raw](https://paper-attachments.dropbox.com/s_C971A688E8A39C85BBC3DE7CFB90F17FA52D1569EC3590FBC3DA223C87ECB019_1579700277209_Screenshot+2020-01-22+at+14.37.51.png?bordered)
 
 
@@ -20,6 +21,7 @@ Wegschrijven van csv naar json
 
 
 ![output_pointer-raw](https://paper-attachments.dropbox.com/s_C971A688E8A39C85BBC3DE7CFB90F17FA52D1569EC3590FBC3DA223C87ECB019_1579700385313_Screenshot+2020-01-22+at+14.39.39.png?bordered)
+
 ![output_dutch-stats](https://paper-attachments.dropbox.com/s_C971A688E8A39C85BBC3DE7CFB90F17FA52D1569EC3590FBC3DA223C87ECB019_1579700392549_Screenshot+2020-01-22+at+14.36.21.png?bordered)
 ***
 
