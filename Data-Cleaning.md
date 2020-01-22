@@ -14,8 +14,8 @@ Writing CSV to JSON using a .csv file and a pre-build script.
 ![input_pointer-raw](https://paper-attachments.dropbox.com/s_C971A688E8A39C85BBC3DE7CFB90F17FA52D1569EC3590FBC3DA223C87ECB019_1579700277209_Screenshot+2020-01-22+at+14.37.51.png?bordered)
 
 ## Output (bulletized)
-* Dataset in .json met data afkomstig uit de jaarrekeningen van zorginstellingen, waarbij de data is gecleaned + formatted en gegroepeerd per bedrijf.
-* Dataset in .json met data over de gemiddelden in Nederland (gebaseerd op bovenstaande dataset), gegroepeerd per jaar.
+* Dataset in .json with means for the Netherlands, based on the financial reports of healthcare institutions, containing clean data and grouped by company
+* Dataset in .json with data about the means for the Netherlands, grouped by year.
 
 ### Raw dutch mean numbers CSV in JSON
 ![output_dutch-stats](https://paper-attachments.dropbox.com/s_C971A688E8A39C85BBC3DE7CFB90F17FA52D1569EC3590FBC3DA223C87ECB019_1579700996076_Screenshot+2020-01-22+at+14.48.45.png)
